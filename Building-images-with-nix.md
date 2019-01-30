@@ -31,7 +31,7 @@ let
     install -m660 ${(buildImage pkg)} $tmppath/fs.img
     exe=$1
     shift
-    TMPDIR=/tmp sgx-lkl-run $tmppath/fs.img ${executable}/$exe "$@"
+    TMPDIR=/tmp sgx-lkl-run $tmppath/fs.img ${pkg}/$exe "$@"
   '';
 in
   runImage pkgsMusl.iperf
