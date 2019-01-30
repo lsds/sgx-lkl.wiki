@@ -1,10 +1,8 @@
-This article describes how to build applications with the [nix package manager](https://nixos.org/)
+This article describes how to build applications with the [nix package manager](https://nixos.org/).
 At the moment only dynamically linked application against musl are supported.
-Luckily musl support is quiet good, 
-many packages can be pulled from the `pkgsMusl` namespace.
+Luckily musl support is quiet good, many packages can be pulled from the `pkgsMusl` namespace.
 
-You can save the following snippet and save it as `default.nix` to 
-build an image with iperf included.
+You can save the following snippet and save it as `default.nix` to build an image with iperf included.
 
 ```
 with import <nixpkgs> {};
