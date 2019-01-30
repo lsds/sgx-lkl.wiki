@@ -28,7 +28,7 @@ let
     cleanup() { rm -rf "$tmppath"; }
     trap cleanup EXIT SIGINT SIGQUIT ERR
 
-    install -m660 ${(buildImage pkg)} $tmppath/fs.img
+    install -m660 ${buildImage pkg} $tmppath/fs.img
     exe=$1
     shift
     TMPDIR=/tmp sgx-lkl-run $tmppath/fs.img ${pkg}/$exe "$@"
