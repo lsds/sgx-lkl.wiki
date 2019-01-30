@@ -21,20 +21,20 @@ let
       cptofs -t ext4 -i $out $(cat ${closureInfo { rootPaths = [pkg]; }}/store-paths) /nix/store
     '';
   };
-  runImage = image: executable: pkgs.writeScript "run-lkl" ''
+  runImage = pkg: pkgs.writeScript "run-lkl" ''
     #!${runtimeShell}
     set -eu -o pipefail
     tmppath=$(mktemp -d)
     cleanup() { rm -rf "$tmppath"; }
     trap cleanup EXIT SIGINT SIGQUIT ERR
 
-    install -m660 ${image} "$tmppath/fs.img"
+    install -m660 ${(buildImage pkg)} $tmppath/fs.img
     exe=$1
     shift
-    TMPDIR=/tmp sgx-lkl-run "$tmppath/fs.img" ${executable}/$exe "$@"
+    TMPDIR=/tmp sgx-lkl-run $tmppath/fs.img ${executable}/$exe "$@"
   '';
 in
-  runImage (buildImage pkgsMusl.iperf) pkgsMusl.iperf
+  runImage pkgsMusl.iperf
 ```
 
 To use it run:
