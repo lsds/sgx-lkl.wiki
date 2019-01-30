@@ -29,7 +29,9 @@ let
     trap cleanup EXIT SIGINT SIGQUIT ERR
 
     install -m660 ${image} "$tmppath/fs.img"
-    TMPDIR=/tmp sgx-lkl-run "$tmppath/fs.img" ${executable}/bin/iperf "$@"
+    exe=$1
+    shift
+    TMPDIR=/tmp sgx-lkl-run "$tmppath/fs.img" ${executable}/$exe "$@"
   '';
 in
   runImage (buildImage pkgsMusl.iperf) pkgsMusl.iperf
@@ -44,13 +46,13 @@ $ nix-build
 This will result in a shell script that can executed directly.
 
 ```
-./result
+./result /bin/iperf
 ```
 
 or just use to build and execute in one step.
 
 ```
-$(nix-build)
+$(nix-build) /bin/iperf
 ```
 
 Note that this assumes that you have `sgx-lkl-run` in your PATH,
