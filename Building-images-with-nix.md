@@ -1,6 +1,7 @@
 This article describes how to build applications with the [nix package manager](https://nixos.org/).
-At the moment only dynamically linked application against musl are supported.
-Luckily musl support is quiet good, many packages can be pulled from the `pkgsMusl` namespace.
+Only applications linked against musl are supported as sgx-lkl will provide its version of 
+musl libc to support syscalls. 
+Luckily musl support in nixpkgs is quiet good, many packages can be pulled from the `pkgsMusl` namespace.
 Also remember to compile your applications as position independent executable (the `-pie` gcc flag).
 Or otherwise the loader might be not able to start the application.
 
