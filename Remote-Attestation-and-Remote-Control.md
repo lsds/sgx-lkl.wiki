@@ -1,5 +1,3 @@
-# Remote Attestation and Remote Control
-
 SGX-LKL provides remote attestation capabilities that allow a remote client to ensure that an enclave has been deployed correctly and is running on a trustworthy Intel SGX hardware platform. In addition, SGX-LKL makes it possible to provide application configurations and secrets remotely.
 
 ## Remote Attestation using the Intel Attestation Service (IAS)
@@ -165,4 +163,4 @@ The remote control endpoint also allows a client to remotely add new Wireguard p
 $sgx-lkl$ ./build/sgx-lkl-ctl addpeer --server=192.168.10.60:56001 --key=EemumcAZTe+ojwy64zE/IIxaq21I6F34lE1NSmkhGFk= --endpoint=192.168.10.69:56002 --allowedips=10.0.2.2/32
 ```
 
-# Full attestation and remote launch example
+## Full attestation and remote launch example
