@@ -346,7 +346,6 @@ $ sgx-lkl $ xxd -p -c 512 disk.img.key
       "key": "9efac0f1082e345059f3d2bf0c5299731574f4357e7bb67ed4eaac7bfcdc0964cf77d39525f6c0cd8909fbfa5696a91512f1be3daa969b859c76611fe77d3bf1"
     }   
   ]   
-  }
 }
 ```
 
