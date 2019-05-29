@@ -256,7 +256,7 @@ $ sgx-lkl $ ./tools/sgx-lkl-disk create --alpine="redis" --encrypt --key-file --
 ### 4. Server: Launch enclave
 
 At this point, the previously generated disk image should have been transferred to the server, e.g. via `scp`. We now run `sgx-lkl-run` to create an SGX-LKL enclave. We need to provide a number of arguments/environment variables. Besides the path the disk image file, we provide
-* a randomly chosen 64-bit nonce allowing us to guarantee the freshness of the quote we will later verify on the client,
+* a randomly chosen 64-bit nonce enabling us to guarantee the freshness of the quote we will later verify on the client,
 * an IAS SPID that is used by the quoting enclave to generate a quote that can later be verified by the Intel IAS, and a
 * Wireguard peer configuration that corresponds to the client.
 
