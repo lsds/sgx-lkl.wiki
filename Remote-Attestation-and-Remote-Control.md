@@ -154,10 +154,50 @@ On server:
 Hello World!
 ```
 
-Here is a more complex example of an application configuration including command line arguments, environment variables, a disk encryption key and root hash, and . Note that that disk configurations are mapped to a disk image file via their mount point. `/` is a special case and refers to the root file systems.
+The following shows a more complex example of an application configuration including command line arguments, environment variables, a disk encryption key and root hash, and Wireguard peers. Note that that disk configurations are mapped to a disk image file via their mount point. `/` is a special case and refers to the root file systems.
 
 ```
+{
+  "run": "/usr/bin/redis-server",
+  "args": [
+    "--bind",
+    "10.0.1.1"
+  ],  
+  "environment" : { 
+    "MYVAR": "UNUSED",
+    "MYVAR2": "UNUSED"
+  },  
+  "disk_config": [
+    {   
+      "disk": "/",
+      "key": "9efac0f1082e345059f3d2bf0c5299731574f4357e7bb67ed4eaac7bfcdc0964cf77d39525f6c0cd8909fbfa5696a91512f1be3daa969b859c76611fe77d3bf1",
+      "roothash": "507243152f04f7897e035ccafd6cc88e107cee33345011e989eca87c79d1ca59",
+      "roothash_offset": 106954752,
+      "readonly": false
+    }   
+  ],  
+  "network_config": {
+    "peers": [
+      {   
+        "key": "EemumcAZTe+ojwy64zE/IIxaq21I6F34lE1NSmkhGFk=",
+        "endpoint": "192.168.10.69:56002",
+        "allowedips": "10.0.2.2/32"
+      }   
+    ]   
+  }
+}
+```
 
+Note that the disk encryption key has to be provided as hex-encoded string and that the application configuration does not support passphrases. In this example, the disk encryption key, root hash, and root hash offset have been generated/determined by the `sgx-lkl-disk` tool:
+
+```
+$ ./tools/sgx-lkl-disk create --alpine="redis" --encrypt --key-file --keyfile-size=64 --verity --size=100M disk.img
+$ xxd -p -c 512 disk.img.key
+9efac0f1082e345059f3d2bf0c5299731574f4357e7bb67ed4eaac7bfcdc0964cf77d39525f6c0cd8909fbfa5696a91512f1be3daa969b859c76611fe77d3bf1
+$ cat disk.img.roothash 
+507243152f04f7897e035ccafd6cc88e107cee33345011e989eca87c79d1ca59
+$ cat disk.img.hashoffset 
+106954752
 ```
 
 ### Adding new Wireguard peers
