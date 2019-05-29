@@ -26,7 +26,7 @@ The following shows a basic example of how to invoke `sgx-lkl-run` and the respo
 
 ```
 $sgx-lkl/apps/helloworld$ SGXLKL_VERBOSE=1 SGXLKL_TAP=sgxlkl_tap0 \
-  SGXLKL_IAS_SPID=C2608D42F1EC26C73DA50ABFE4E02474 \
+  SGXLKL_IAS_SPID=B2608D42F0EC26C73DE50ABF32E02417 \
   SGXLKL_IAS_KEY_FILE=./ias-client-key.pem \
   SGXLKL_IAS_CERT=./ias-client-cert.pem \
   ../../build/sgx-lkl-run ./sgxlkl-disk.img /app/helloworld
@@ -59,7 +59,7 @@ On the server:
 ```
 $sgx-lkl/apps/helloworld$ SGXLKL_VERBOSE=1 SGXLKL_TAP=sgxlkl_tap0 SGXLKL_REMOTE_CONFIG=1 \
   SGXLKL_REPORT_NONCE="$(od -An -vtu8 -N8 < /dev/urandom | tr -d ' ')" \
-  SGXLKL_IAS_SPID=C2608D42F1EC26C73DA50ABFE4E02474 \
+  SGXLKL_IAS_SPID=B2608D42F0EC26C73DE50ABF32E02417 \
   ../../build/sgx-lkl-run ./sgxlkl-disk.img /app/helloworld
 [...]
 [    SGX-LKL   ] Enclave report nonce: 7989292929894539561
@@ -80,7 +80,7 @@ On the client:
 ```
 $ sgx-lkl-ctl attest \
   --server=192.168.10.1:56000 \
-  --ias-spid=C2608D42F8EC26C73DA53ABEE4E02474 \
+  --ias-spid=B2608D42F0EC26C73DE50ABF32E02417 \
   --ias-key=./ias-client-key.pem \
   --ias-cert=./ias-client-cert.pem \
   --ias-sign-ca-cert=./ias-sign-ca-cert.pem \
@@ -98,7 +98,6 @@ $ sgx-lkl-ctl attest \
 [    SGX-LKL   ] Enclave report data:
 [    SGX-LKL   ]   Nonce: 1975754296801406209
 [    SGX-LKL   ]   Public wireguard key: sGdsmrc5JBguBURpVVeMw33MMCnzcyYDH9IkgoEnyk4=
-
 ```
 
 In order to request an IAS attestation report, `sgx-lkl-ctl` requires you to specify the SPID,your private key file, and your certificate. It also expects a signing CA certificate that is used to verify the report against a signing CA certificate chain (from [here](https://software.intel.com/sites/default/files/managed/7b/de/RK_PUB.zip)) to ensure the report is genuine. In addition you can specify the expected MRENCLAVE and MRSIGNER values as well as an expected nonce. `--strict` can be used to make `sgx-lkl-ctl attest` fail for any enclave quote status other than `OK`. Without, `GROUP_OUT_OF_DATE` and `CONFIGURATION_NEEDED` are considered to be valid quote status results. `sgx-lkl-ctl attest` will exit with exit code `0` if the attestation has been successful, and with exit code `1` otherwise.
@@ -233,7 +232,7 @@ sudo iptables -A FORWARD -i wgsgx0 -j ACCEPT
 
 ### 2. Server setup
 
-On the server side we have to enable forwarding to allow traffic to and from the enclave. By default, SGX-LKL requires two port forwarding rules, one for the attestation service (TCP port `56000`), and one for Wireguard (UDP port `56002`).
+On the server side we have to enable forwarding to allow traffic to and from the enclave. By default, SGX-LKL requires two port forwarding rules, one for the attestation service (TCP port `56000`), and one for Wireguard (UDP port `56002`). In the following, we assume a TAP device `sgxlkl_tap0` has been set up as described in the networking setup instructions [here](https://github.com/lsds/sgx-lkl#networking-support).
 
 ```
 # Enable packet forwarding
@@ -246,4 +245,124 @@ sudo iptables -t nat -I PREROUTING -p udp -d 192.168.10.1 --dport 56002 -j DNAT 
 sudo iptables -I FORWARD -m state -s 10.0.1.0/24 --state NEW,RELATED,ESTABLISHED -j ACCEPT
 ```
 
-### 3.
+### 3. Client: Create disk image
+
+In this example, our goal is to setup *redis* to be run inside an SGX-LKL enclave. We can create an encrypted/integrity-protected disk image with a root file system that has `redis-server` installed using `sgx-lkl-disk` on the client:
+
+```
+$ sgx-lkl $ ./tools/sgx-lkl-disk create --alpine="redis" --encrypt --key-file --integrity --size=100M disk.img
+```
+
+### 4. Server: Launch enclave
+
+At this point, the previously generated disk image should have been transferred to the server, e.g. via `scp`. We now run `sgx-lkl-run` to create an SGX-LKL enclave. We need to provide a number of arguments/environment variables. Besides the path the disk image file, we provide
+* a randomly chosen 64-bit nonce allowing us to guarantee the freshness of the quote we will later verify on the client,
+* an IAS SPID that is used by the quoting enclave to generate a quote that can later be verified by the Intel IAS, and a
+* Wireguard peer configuration that corresponds to the client.
+
+```
+$ sgx-lkl $
+  SGXLKL_VERBOSE=1 \
+  SGXLKL_TAP=sgxlkl_tap0 \
+  SGXLKL_REMOTE_CONFIG=1 \
+  SGXLKL_REPORT_NONCE=10867864710722948371 \
+  SGXLKL_IAS_SPID=B2608D42F0EC26C73DE50ABF32E02417 \
+  SGXLKL_WG_PEERS='LW5fn7DG+0y9mefoLvHDGp8AqkHdDDYD4RQWJjstoAU=:10.0.2.2/32:192.168.10.2:56002' ./build/sgx-lkl-run ./disk.img
+```
+
+When run with `SGXLKL_VERBOSE=1`, you will see output like the following:
+
+```
+[    SGX-LKL   ] wg0 has public key 2bC2HX3NCn2aICXladL5Rcy7PJmLcvffW1ro7pYjw2o=
+[    SGX-LKL   ] Enclave report nonce: 10867864710722948371
+[    SGX-LKL   ] Received quote from launch enclave:
+[    SGX-LKL   ]  MRENCLAVE: f2f35339626187c3fb6eed48daba0aa13b000dddd2d286562e88b89a7fc26ca1
+[    SGX-LKL   ]  MRSIGNER:  6f0ee844222c89e67876b714fec7a662e6d9dc2fe06a3d3b36b2ac140959e992
+[    SGX-LKL   ] No IAS key file provided (via SGXLKL_IAS_KEY_FILE). Skipping IAS attestation...
+[    SGX-LKL   ] Starting attestation server, listening on 10.0.1.1:56000...
+[    SGX-LKL   ] Starting remote control server, listening on 10.0.2.1:56001...
+```
+
+At this point, the enclave is ready to be remotely attested to. It also accepts `run` and `addpeer` requests on the Wireguard interface (`10.0.2.1:56001`). Note that when built in release mode, SGX-LKL will accept exactly one Wireguard peer via `sgx-lkl-run` (e.g. via `SGXLKL_WG_PEERS`). This guarantees that if the trusted client is able to talk to the enclave over the VPN, it is guaranteed that no other parties are part of the VPN.
+
+### 5. Client: Remote attestation
+
+At this point, we can attest to the enclave, ensuring that it contains a known trusted version of `libsgxlk.so` and that it is a genuine hardware-protected Intel SGX enclave.
+
+```
+$ sgx-lkl-ctl attest \
+  --server=192.168.10.1:56000 \
+  --ias-spid=B2608D42F0EC26C73DE50ABF32E02417 \
+  --ias-key=./ias-client-key.pem \
+  --ias-cert=./ias-client-cert.pem \
+  --ias-sign-ca-cert=./ias-sign-ca-cert.pem \
+  --mrenclave=f2f35339626187c3fb6eed48daba0aa13b000dddd2d286562e88b89a7fc26ca1 \
+  --mrsigner=6f0ee844222c89e67876b714fec7a662e6d9dc2fe06a3d3b36b2ac140959e992 \
+  --nonce=10867864710722948371
+
+[    SGX-LKL   ] Sending IAS request...
+[    SGX-LKL   ] Intel Attestation Service Response:
+[    SGX-LKL   ]  Quote status: OK
+[    SGX-LKL   ] Quote measurements:
+[    SGX-LKL   ]  MRENCLAVE: f2f35339626187c3fb6eed48daba0aa13b000dddd2d286562e88b89a7fc26ca1
+[    SGX-LKL   ]  MRSIGNER:  6f0ee844222c89e67876b714fec7a662e6d9dc2fe06a3d3b36b2ac140959e992
+[    SGX-LKL   ] Verification of quote and attestation report successful.
+[    SGX-LKL   ] Enclave report data:
+[    SGX-LKL   ]   Nonce: 10867864710722948371
+[    SGX-LKL   ]   Public wireguard key: 2bC2HX3NCn2aICXladL5Rcy7PJmLcvffW1ro7pYjw2o=
+```
+
+At this point, we can assume that the enclave is trustworthy and we are willing to establish a secure channel/VPN between the client and enclave.
+
+### 6. Client: Add enclave as Wireguard peer
+
+In order to be able to send the application configuration securely, we need to the enclave as a Wireguard peer to the previously created Wireguard interface `wgsgx0`.
+
+```
+sudo wg set wgsgx0 peer 2bC2HX3NCn2aICXladL5Rcy7PJmLcvffW1ro7pYjw2o= allowed-ips 10.0.2.1/32 endpoint 192.168.10.1:56002.
+```
+
+### 7. Client: Send application launch request
+
+Now, we can send a request to the enclave to launch redis through Wireguard. As part of the request, we also provide the disk encryption key, required by the SGX-LKL enclave to decrypt the disk containing the `redis-server` executable and verifying its integrity. We use a basic application configuration file for this. We specify the disk encryption key and instruct redis to bind to the in-enclave Wireguard interface which has the IP `10.0.2.1`.
+
+Hex representation of the disk encryption key
+```
+$ sgx-lkl $ xxd -p -c 512 disk.img.key
+9efac0f1082e345059f3d2bf0c5299731574f4357e7bb67ed4eaac7bfcdc0964cf77d39525f6c0cd8909fbfa5696a91512f1be3daa969b859c76611fe77d3bf1
+```
+
+`sgxlkl.redis.conf`
+```
+{
+  "run": "/usr/bin/redis-server",
+  "args": [
+    "--bind",
+    "10.0.2.1"
+  ],  
+  "disk_config": [
+    {   
+      "disk": "/",
+      "key": "9efac0f1082e345059f3d2bf0c5299731574f4357e7bb67ed4eaac7bfcdc0964cf77d39525f6c0cd8909fbfa5696a91512f1be3daa969b859c76611fe77d3bf1"
+    }   
+  ]   
+  }
+}
+```
+
+We can now send the request via `sgx-lkl-ctl`.
+
+```
+$ sgx-lkl $ ./build/sgx-lkl-ctl --server=10.0.2.1:56001 run --app=sgxlkl.app.conf
+Connecting to 10.0.2.1:56001... done.
+[    SGX-LKL   ] Request successful.
+```
+
+### 8. Test deployment
+
+At this point, we should be done. *redis* should be running and be ready to accept requests.
+
+```
+$ redis-cli -h 10.0.2.1 -p 6379 ping
+PONG
+```
