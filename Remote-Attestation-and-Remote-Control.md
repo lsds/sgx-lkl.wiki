@@ -74,12 +74,12 @@ $sgx-lkl/apps/helloworld$ SGXLKL_VERBOSE=1 SGXLKL_TAP=sgxlkl_tap0 SGXLKL_REMOTE_
 
 `SGXLKL_REPORT_NONCE` can be used to specify a random nonce that will be attached to the enclave report and can be used to guarantee the freshness of the enclave report during verification. `SGXLKL_REMOTE_CONFIG=1` is used to specify that the application configuration will be provided remotely by a trusted client. This will be discussed in more detail later on.
 
-At this point, the enclave is running and we can request the quote remotely. Note that by default SGX-LKL listens on port 56000 for attestation requests as can be seen in the verbose output above. In this case, 10.0.1.1 is the IP of the in-enclave TAP network interface. In order to access it remotely, you might have to add a corresponding forwarding rule (see [Networking support](https://github.com/lsds/sgx-lkl#networking-support)). In the following example, `192.168.10.60` is the public IP of the machine the enclave runs on. 
+At this point, the enclave is running and we can request the quote remotely. Note that by default SGX-LKL listens on port 56000 for attestation requests as can be seen in the verbose output above. In this case, 10.0.1.1 is the IP of the in-enclave TAP network interface. In order to access it remotely, you might have to add a corresponding forwarding rule (see [Networking support](https://github.com/lsds/sgx-lkl#networking-support)). In the following example, `192.168.10.1` is the public IP of the machine the enclave runs on. 
 
 On the client:
 ```
 $ sgx-lkl-ctl attest \
-  --server=192.168.10.60:56000 \
+  --server=192.168.10.1:56000 \
   --ias-spid=C2608D42F8EC26C73DA53ABEE4E02474 \
   --ias-key=./ias-client-key.pem \
   --ias-cert=./ias-client-cert.pem \
@@ -141,8 +141,8 @@ $sgx-lkl$ cat helloworld.conf
     ]
 }
 
-$sgx-lkl$ ./build/sgx-lkl-ctl run --server=192.168.10.60:56001 --app=./helloworld.conf
-Connecting to 192.168.10.60:56001... done.
+$sgx-lkl$ ./build/sgx-lkl-ctl run --server=192.168.10.1:56001 --app=./helloworld.conf
+Connecting to 192.168.10.1:56001... done.
 [    SGX-LKL   ] Request successful.
 ```
 
@@ -180,7 +180,7 @@ The following shows a more complex example of an application configuration inclu
     "peers": [
       {   
         "key": "EemumcAZTe+ojwy64zE/IIxaq21I6F34lE1NSmkhGFk=",
-        "endpoint": "192.168.10.69:56002",
+        "endpoint": "192.168.10.2:56002",
         "allowedips": "10.0.2.2/32"
       }   
     ]   
@@ -205,7 +205,45 @@ $ cat disk.img.hashoffset
 The remote control endpoint also allows a client to remotely add new Wireguard peers, e.g. additional enclaves or other trusted nodes that should be part of the same VPN, individually. This can be done via `sgx-lkl-ctl addpeer` as shown in the following example.
 
 ```
-$sgx-lkl$ ./build/sgx-lkl-ctl addpeer --server=192.168.10.60:56001 --key=EemumcAZTe+ojwy64zE/IIxaq21I6F34lE1NSmkhGFk= --endpoint=192.168.10.69:56002 --allowedips=10.0.2.2/32
+$sgx-lkl$ ./build/sgx-lkl-ctl addpeer --server=192.168.10.1:56001 --key=EemumcAZTe+ojwy64zE/IIxaq21I6F34lE1NSmkhGFk= --endpoint=192.168.10.2:56002 --allowedips=10.0.2.2/32
 ```
 
 ## Full attestation and remote launch example
+
+In the following, we look at a full attestation and remote launch example involving a trusted client and an untrusted server that hosts an SGX-LKL enclave. First, we create an encrypted and integrity-protected disk image containing the application, in this case redis, on the trusted client. This disk image is then transferred to the server (via scp or some other means). Then, `sgx-lkl-run` is launched on the server side which will create the enclave and a corresponding enclave quote. Then, the client retrieves and verifies the quote, establishes a secure channel with the enclave and instructs the SGX-LKL instance to run the application. In this example, the public client IP will be `192.168.10.2`, and the public server IP will be `192.168.10.1`. The client VPN (Wireguard) IP will be `10.0.2.2`, and the VPN enclave IP will be `10.0.2.1`.
+
+### 1. Client setup
+
+SGX-LKL relies on Wireguard for secure communication. We therefore need to have installed Wireguard on the client. For this, follow the official instructions [here](https://www.wireguard.com/install/). Next, we generate a new Wireguard key for the client and add a Wireguard network interface. We call the new interface `wgsgx0` and assign the IP `10.0.2.2`. As port for incoming Wireguard traffic we will use `56002` (which is also the default port used by SGX-LKL).
+
+```
+# Generate key
+wg genkey | tee -a wgclient.priv | wg pubkey > wgclient.pub
+# Add interface
+sudo ip link add dev wgsgx0 type wireguard
+# Set client IP, we will use 10.0.2.2
+sudo ip address add dev wgsgx0 10.0.2.2/24
+# Set private key and port
+sudo wg set wgsgx0 listen-port 56002 private-key wgclient.priv
+# Activate device
+sudo ip link set up dev wgsgx0
+# Add iptables rule to enable forwarding from and to the new interface
+sudo iptables -A FORWARD -i wgsgx0 -j ACCEPT
+```
+
+### 2. Server setup
+
+On the server side we have to enable forwarding to allow traffic to and from the enclave. By default, SGX-LKL requires two port forwarding rules, one for the attestation service (TCP port `56000`), and one for Wireguard (UDP port `56002`).
+
+```
+# Enable packet forwarding
+sudo sysctl -w net.ipv4.ip_forward=1
+# Forward traffic to enclave attestation endpoint
+sudo iptables -t nat -I PREROUTING -p tcp -d 192.168.10.1 --dport 56000 -j DNAT --to-destination 10.0.1.1:56000
+# Forward traffic to enclave Wireguard endpoint
+sudo iptables -t nat -I PREROUTING -p udp -d 192.168.10.1 --dport 56002 -j DNAT --to-destination 10.0.1.1:56002
+# Forward outgoing traffic from enclave
+sudo iptables -I FORWARD -m state -s 10.0.1.0/24 --state NEW,RELATED,ESTABLISHED -j ACCEPT
+```
+
+### 3.
