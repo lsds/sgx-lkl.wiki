@@ -49,6 +49,8 @@ wg0       Link encap:UNSPEC  HWaddr 00-00-00-00-00-00-00-00-00-00-00-00-00-00-00
           RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
 ```
 
+## Setup
+
 By default the Wireguard interface is assigned the IP address `10.0.2.1`. This is the IP address of the enclave within the VPN between it and other trusted nodes/enclaves. All Wireguard traffic is routed through the `eth0` interface through UDP port `56002` by default. SGX-LKL provides a number of configuration options to configure its use of Wireguard.
 
 ```
@@ -64,3 +66,6 @@ In order to route an application's network traffic through the Wireguard VPN, it
 # Forward traffic to enclave Wireguard endpoint (from the SGX-LKL network setup instructions)
 sudo iptables -t nat -I PREROUTING -p udp -i eth0 --dport 56002 -j DNAT --to-destination 10.0.1.1:56002
 ```
+
+## Deployment/Key exchange
+When an SGX-LKL enclave launches, it automatically generates a private/public key pair. The private key never gets exposed outside of the enclave. The public key can be retrieved through (remote) attestation. The process of receiving the enclave's public key and registering public keys of other trustworthy nodes with the enclave is described in detail here: [Remote Attestation and Remote Control](https://github.com/lsds/sgx-lkl/wiki/Remote-Attestation-and-Remote-Control). In non-release mode, a private key can also be provided to an SGX-LKL via `SGXLKL_WG_KEY`.
