@@ -7,8 +7,8 @@ There are also a number of environment variables that can be set to log addition
 
 - `SGXLKL_TRACE_LKL_SYSCALL`
 - `SGXLKL_TRACE_INTERNAL_SYSCALL`
+- `SGXLKL_TRACE_HOST_SYSCALL`
 - `SGXLKL_TRACE_MMAP`
-- `SGXLKL_TRACE_THREAD`
 
 ### SGXLKL_TRACE_LKL_SYSCALL
 
