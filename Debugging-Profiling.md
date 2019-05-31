@@ -10,7 +10,7 @@ There are also a number of environment variables that can be set to log addition
 - `SGXLKL_TRACE_MMAP`
 - `SGXLKL_TRACE_THREAD`
 
-## SGXLKL_TRACE_LKL_SYSCALL
+### SGXLKL_TRACE_LKL_SYSCALL
 
 When `SGXLKL_TRACE_LKL_SYSCALL` is set SGX-LKL will print all system calls
 issued by the application like this:
