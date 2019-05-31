@@ -1,6 +1,8 @@
 `sgx-lkl` can be used with `gdb` to trace both the kernel part and running the applications.
 This is described in the [README.md](https://github.com/lsds/sgx-lkl#debugging-sgx-lkl-applications)
 
+## Tracing
+
 There are also a number of environment variables that can be set to log additional information:
 
 - `SGXLKL_TRACE_LKL_SYSCALL`
@@ -28,3 +30,18 @@ issued by the application like this:
 [  LKL SYSCALL ] [tid=1  ] read 63      (3, 211797056, 960, 0, 0, 0) = 960
 [  LKL SYSCALL ] [tid=1  ] lseek        62      (3, 0, 0, 0, 0, 0) = 0
 ```
+
+## Profiling
+
+Support for profiling SGX-LKL with perf is currently limited to simulation
+mode. By default, only SGX-LKL symbols but no symbols of the application or its 
+dependencies are available to perf due to the in-enclave linking/loading and the fact that perf has no access to the executables and libraries within the disk image. By mounting the disk image and setting `SGXLKL_DEBUGMOUNT` to the path of the mount point, perf can be enabled to resolve these symbols. The following shows a simple example of how to use `SGXLKL_DEBUGMOUNT` with perf.
+
+```
+mkdir mnt_debug
+mount -o loop ./sgxlkl-disk.img ./mnt_debug
+SGXLKL_DEBUGMOUNT=${PWD}/mnt_debug perf <perf options>... <sgx-lkl>/build/sgx-lkl-run ./sgxlkl-disk.img <executable>
+umount ./mnt_debug
+```
+
+Note: This requires SGX-LKL to be built with DEBUG=true and without RELEASE=true.
