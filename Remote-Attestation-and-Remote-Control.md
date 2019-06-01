@@ -102,6 +102,10 @@ $ sgx-lkl-ctl attest \
 
 In order to request an IAS attestation report, `sgx-lkl-ctl` requires you to specify the SPID,your private key file, and your certificate. It also expects a signing CA certificate that is used to verify the report against a signing CA certificate chain (from [here](https://software.intel.com/sites/default/files/managed/7b/de/RK_PUB.zip)) to ensure the report is genuine. In addition you can specify the expected MRENCLAVE and MRSIGNER values as well as an expected nonce. `--strict` can be used to make `sgx-lkl-ctl attest` fail for any enclave quote status other than `OK`. Without, `GROUP_OUT_OF_DATE` and `CONFIGURATION_NEEDED` are considered to be valid quote status results. `sgx-lkl-ctl attest` will exit with exit code `0` if the attestation has been successful, and with exit code `1` otherwise.
 
+The following sequence diagram shows the basic operations involved in this attestation process. The process of launching an application once the attestation has been successful is described below.
+
+[[/images/sgxlkl_ra_time_border.png|Sequence diagram of SGX-LKL Remote Attestation]]
+
 ## Remote Control
 
 As mentioned above, the attestation response also includes the public Wireguard key of the enclave, allowing a client to establish a secure connection. This is not only used to communicate securely with an application, but also to provide enclave secrets such as disk encryption keys and the application configuration itself. Similar to the attestation endpoint described above, SGX-LKL exposes a remote control endpoint on the Wireguard interface. For testing, it can be made accessible on the public interface by specifying `SGXLKL_REMOTE_CMD_ETH0=1`. This is NOT available when SGX-LKL is built in release mode in which case the remote control endpoint is always accessible over Wireguard only.
