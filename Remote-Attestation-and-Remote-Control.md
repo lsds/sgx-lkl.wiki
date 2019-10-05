@@ -8,7 +8,7 @@ In order to verify that the quote corresponds to an actual Intel SGX enclave run
 
 ### Prerequisites
 
-To be able to use the IAS, you will have to request access to the IAS and register a client certificate first. You can do this [here](https://software.intel.com/en-us/form/sgx-onboarding). You will be assigned a Service Provider ID (SPID). As part of the registration you also choose whether you require the verification of unlinkable or linkable quotes (see [Signature Policy](https://software.intel.com/en-us/articles/signature-policy)). The SPID, the private key and (self-signed) certificate, and the IAS signing CA certificate can then be used together to request an IAS attestation report and verify it.
+To be able to use the IAS, you will have to register with Intel first. You can do this [here](https://software.intel.com/en-us/form/sgx-onboarding). You will be assigned a Service Provider ID (SPID) as well as a subscription key. As part of the registration you also choose whether you require the verification of unlinkable or linkable quotes (see [Signature Policy](https://software.intel.com/en-us/articles/signature-policy)). The SPID, the subscription key, and the IAS signing CA certificate can then be used together to request an IAS attestation report and verify it.
 
 ### Server-side IAS attestation
 
@@ -17,8 +17,7 @@ SGX-LKL itself is able to request and parse an IAS attestation report. For this,
 ```
 SGXLKL_IAS_SPID: Specifies the Service Provider ID (SPID) required for communication with the Intel Attestation Service (IAS).
 SGXLKL_IAS_QUOTE_TYPE: Specifies the quote type: '0' for unlinkable quotes (default), '1' for linkable quotes.
-SGXLKL_IAS_KEY_FILE: Path to the private key file.
-SGXLKL_IAS_CERT: Path to the IAS certificate file.
+SGXLKL_IAS_SUBSCRIPTION_KEY: IAS subscription key.
 SGXLKL_IAS_SERVER: IAS server to use (Default: test-as.sgx.trustedservices.intel.com:443).
 ```
 
@@ -27,8 +26,7 @@ The following shows a basic example of how to invoke `sgx-lkl-run` and the respo
 ```
 $sgx-lkl/apps/helloworld$ SGXLKL_VERBOSE=1 SGXLKL_TAP=sgxlkl_tap0 \
   SGXLKL_IAS_SPID=B2608D42F0EC26C73DE50ABF32E02417 \
-  SGXLKL_IAS_KEY_FILE=./ias-client-key.pem \
-  SGXLKL_IAS_CERT=./ias-client-cert.pem \
+  SGXLKL_IAS_SUBSCRIPTION_KEY=a6129f9e2987426120b5e54d4acfa2eb \
   ../../build/sgx-lkl-run ./sgxlkl-disk.img /app/helloworld
 [...]
 [    SGX-LKL   ] Received quote from launch enclave:
@@ -81,8 +79,7 @@ On the client:
 $ sgx-lkl-ctl attest \
   --server=192.168.10.1:56000 \
   --ias-spid=B2608D42F0EC26C73DE50ABF32E02417 \
-  --ias-key=./ias-client-key.pem \
-  --ias-cert=./ias-client-cert.pem \
+  --ias-skey=a6129f9e2987426120b5e54d4acfa2eb \
   --ias-sign-ca-cert=./ias-sign-ca-cert.pem \
   --mrenclave=3a24dfcbc0ce4c674bc808be599c4d58c2dd026311aabefb4dfe9eb5ecf5aaaf \
   --mrsigner=6f0ee844222c89e67876b714fec7a662e6d9dc2fe06a3d3b36b2ac140959e992 \
@@ -100,7 +97,7 @@ $ sgx-lkl-ctl attest \
 [    SGX-LKL   ]   Public wireguard key: sGdsmrc5JBguBURpVVeMw33MMCnzcyYDH9IkgoEnyk4=
 ```
 
-In order to request an IAS attestation report, `sgx-lkl-ctl` requires you to specify the SPID,your private key file, and your certificate. It also expects a signing CA certificate that is used to verify the report against a signing CA certificate chain (from [here](https://software.intel.com/sites/default/files/managed/7b/de/RK_PUB.zip)) to ensure the report is genuine. In addition you can specify the expected MRENCLAVE and MRSIGNER values as well as an expected nonce. `--strict` can be used to make `sgx-lkl-ctl attest` fail for any enclave quote status other than `OK`. Without, `GROUP_OUT_OF_DATE` and `CONFIGURATION_NEEDED` are considered to be valid quote status results. `sgx-lkl-ctl attest` will exit with exit code `0` if the attestation has been successful, and with exit code `1` otherwise.
+In order to request an IAS attestation report, `sgx-lkl-ctl` requires you to specify the SPID and your subscription key. It also expects a signing CA certificate that is used to verify the report against a signing CA certificate chain (from [here](https://software.intel.com/sites/default/files/managed/7b/de/RK_PUB.zip)) to ensure the report is genuine. In addition you can specify the expected MRENCLAVE and MRSIGNER values as well as an expected nonce. `--strict` can be used to make `sgx-lkl-ctl attest` fail for any enclave quote status other than `OK`. Without, `GROUP_OUT_OF_DATE` and `CONFIGURATION_NEEDED` are considered to be valid quote status results. `sgx-lkl-ctl attest` will exit with exit code `0` if the attestation has been successful, and with exit code `1` otherwise.
 
 The following sequence diagram shows the basic operations involved in this attestation process. The process of launching an application once the attestation has been successful is described below.
 
@@ -297,8 +294,7 @@ At this point, we can attest to the enclave, ensuring that it contains a known t
 $ sgx-lkl-ctl attest \
   --server=192.168.10.1:56000 \
   --ias-spid=B2608D42F0EC26C73DE50ABF32E02417 \
-  --ias-key=./ias-client-key.pem \
-  --ias-cert=./ias-client-cert.pem \
+  --ias-skey=a6129f9e2987426120b5e54d4acfa2eb \
   --ias-sign-ca-cert=./ias-sign-ca-cert.pem \
   --mrenclave=f2f35339626187c3fb6eed48daba0aa13b000dddd2d286562e88b89a7fc26ca1 \
   --mrsigner=6f0ee844222c89e67876b714fec7a662e6d9dc2fe06a3d3b36b2ac140959e992 \
